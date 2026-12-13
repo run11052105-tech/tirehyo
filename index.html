@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>みんなでティア表 オンライン</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+
+  :root{
+    --bg:#fff8ef; --card:#ffffff; --ink:#2d2a32; --sub:#7a7385; --line:#eadfd2;
+    --accent:#ff6b4a; --accent2:#5b6cff; --ok:#1dbf73; --ng:#e8505b;
+    --S:#ff5a5f; --A:#ff9f43; --B:#f7c234; --C:#1dc996; --D:#4f9bff;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+    -webkit-user-select:none; user-select:none}
+  input{-webkit-user-select:text; user-select:text}
+  header{display:flex; align-items:center; gap:12px; padding:14px 22px;
+    background:#fff; border-bottom:2px solid var(--line); position:sticky; top:0; z-index:5}
+  header h1{font-size:22px; margin:0; font-weight:800; letter-spacing:.02em}
+  header h1 span{color:var(--accent)}
+  #turnInfo{margin-left:auto; color:var(--sub); font-weight:700; font-size:16px}
+  #quitBtn{display:none}
+  main{max-width:980px; margin:0 auto; padding:22px 20px 60px}
+  .card{background:var(--card); border-radius:22px; padding:24px; box-shadow:0 4px 0 var(--line); margin-bottom:18px}
+  h2{margin:0 0 14px; font-size:26px; font-weight:800}
+  h3{margin:18px 0 10px; font-size:18px; color:var(--sub)}
+  .center{text-align:center}
+  .btn{font:inherit; font-weight:800; border:none; border-radius:16px; padding:14px 22px; font-size:18px;
+    background:#efe7dc; color:var(--ink); cursor:pointer; box-shadow:0 4px 0 #d9cdbd; transition:transform .05s}
+  .btn:active{transform:translateY(3px); box-shadow:0 1px 0 #d9cdbd}
+  .btn.primary{background:var(--accent); color:#fff; box-shadow:0 4px 0 #d24c2f}
+  .btn.blue{background:var(--accent2); color:#fff; box-shadow:0 4px 0 #3e4bc7}
+  .btn.big{font-size:24px; padding:20px 34px; border-radius:20px}
+  .btn.small{font-size:15px; padding:9px 14px; border-radius:12px}
+  .btn[disabled]{opacity:.4; pointer-events:none}
+  .row-btns{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:16px}
+  .stepper{display:flex; align-items:center; gap:14px}
+  .stepper .num{font-size:40px; font-weight:800; min-width:60px; text-align:center}
+  .names{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px}
+  .names input{font:inherit; font-size:18px; padding:12px 14px; border-radius:12px; border:2px solid var(--line); width:100%; background:#fffdf9}
+  .names input:focus{outline:none; border-color:var(--accent)}
+  .seg{display:inline-flex; background:#efe7dc; border-radius:14px; padding:4px; gap:4px; flex-wrap:wrap}
+  .seg button{font:inherit; font-weight:700; font-size:16px; border:none; background:transparent; padding:10px 16px; border-radius:10px; cursor:pointer; color:var(--sub)}
+  .seg button.on{background:#fff; color:var(--ink); box-shadow:0 2px 0 var(--line)}
+  .hint{color:var(--sub); font-size:14px; margin-top:6px; line-height:1.6}
+  .chips{display:flex; flex-wrap:wrap; gap:8px}
+  .gchip{font:inherit; font-size:15px; font-weight:700; border:2px solid var(--line); background:#fff; color:var(--sub);
+    padding:8px 12px; border-radius:999px; cursor:pointer}
+  .gchip.on{background:#fff1ea; border-color:var(--accent); color:var(--accent)}
+  .settings-grid{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+  @media (max-width:700px){ .settings-grid{grid-template-columns:1fr} }
+
+  /* topic */
+  .topic{text-align:center; padding:18px 18px 20px; border-radius:22px; background:linear-gradient(135deg,#fff,#fff1e6);
+    border:3px solid #ffd8c8; margin-bottom:16px}
+  .topic .genre{display:inline-block; background:var(--ink); color:#fff; font-weight:800; padding:4px 14px; border-radius:999px; font-size:15px}
+  .topic .crit{font-size:36px; font-weight:800; margin-top:8px; line-height:1.3}
+  .topic small{display:block; color:var(--sub); margin-top:6px; font-size:15px}
+  .who{font-size:18px; font-weight:800; color:var(--accent2); margin-bottom:8px; text-align:center}
+
+  /* board */
+  .board{display:flex; flex-direction:column; gap:8px}
+  .trow{display:flex; gap:8px; align-items:stretch}
+  .lab{width:72px; min-height:66px; border-radius:14px; color:#fff; font-size:32px; font-weight:800;
+    display:flex; align-items:center; justify-content:center; flex:none; text-shadow:0 2px 0 rgba(0,0,0,.15)}
+  .slot{flex:1; min-height:66px; border-radius:14px; border:3px dashed var(--line); background:#fffdf9;
+    display:flex; align-items:center; padding:0 18px; font-size:24px; font-weight:800; cursor:pointer}
+  .slot.filled{border-style:solid; border-color:#e6dccf; background:#fff}
+  .slot .ph{color:#cbbfaf; font-size:17px; font-weight:700}
+  .slot .x{margin-left:auto; color:#cbbfaf; font-size:18px}
+  .pool{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:18px; min-height:70px}
+  .item{font:inherit; font-size:22px; font-weight:800; border:none; background:#fff; padding:16px 22px; border-radius:16px;
+    box-shadow:0 4px 0 var(--line), 0 0 0 2px var(--line) inset; cursor:pointer; color:var(--ink)}
+  .item:active{transform:translateY(3px)}
+  .pool .done{color:var(--sub); font-weight:700; align-self:center}
+
+  /* handoff */
+  .handoff{padding:60px 24px; text-align:center}
+  .handoff .emoji{font-size:80px}
+  .handoff .msg{font-size:32px; font-weight:800; margin:16px 0 8px; line-height:1.4}
+  .handoff .msg b{color:var(--accent)}
+  .handoff p{color:var(--sub); font-size:18px; margin:0 0 26px}
+
+  /* reveal */
+  .rtable{width:100%; border-collapse:separate; border-spacing:6px; }
+  .rwrap{overflow-x:auto}
+  .rtable th{font-size:15px; color:var(--sub); font-weight:800; padding:4px 6px; white-space:nowrap}
+  .rtable td{padding:0}
+  .rtable .lab{width:60px; min-height:60px; font-size:28px}
+  .cell{min-height:60px; border-radius:12px; display:flex; align-items:center; justify-content:center; text-align:center;
+    padding:6px 10px; font-weight:800; font-size:19px; background:#fff; border:2px solid var(--line); min-width:110px}
+  .cell.ans{font-size:22px; min-width:150px; cursor:pointer}
+  .cell.hidden{background:repeating-linear-gradient(45deg,#ffe1d6,#ffe1d6 10px,#fff0ea 10px,#fff0ea 20px); color:var(--accent); font-size:26px; border-color:#ffc9b8}
+  .cell.hit{background:#e3f8ed; border-color:var(--ok); color:#0e7a47}
+  .cell.miss{background:#fff; color:#b3a9b8}
+  .flip{animation:flip .35s ease}
+  @keyframes flip{0%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+  .summary{margin-top:16px; display:flex; flex-wrap:wrap; gap:10px; justify-content:center}
+  .pill{background:#fff; border:2px solid var(--line); border-radius:999px; padding:8px 16px; font-weight:800; font-size:17px}
+  .pill.gold{background:#fff6d6; border-color:#f7c234}
+  .bigscore{font-size:64px; font-weight:800; color:var(--accent); line-height:1}
+  .perfect{font-size:30px; font-weight:800; color:var(--ok); margin-top:8px; animation:pop .5s ease}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+
+  /* scores */
+  .sb{display:flex; flex-direction:column; gap:8px}
+  .sbrow{display:flex; align-items:center; gap:12px; background:#fff; border:2px solid var(--line); border-radius:14px; padding:12px 16px; font-size:20px; font-weight:800}
+  .sbrow .rank{width:40px; color:var(--sub)}
+  .sbrow .pts{margin-left:auto; color:var(--accent)}
+  .sbrow .gain{color:var(--ok); font-size:16px; margin-left:8px}
+  .sbrow.top{border-color:#f7c234; background:#fffaf0}
+  .bar{height:22px; background:#efe7dc; border-radius:999px; overflow:hidden; margin:12px 0}
+  .bar > div{height:100%; background:linear-gradient(90deg,var(--accent),#ffb36b); border-radius:999px}
+
+  /* modal */
+  .modal-bg{position:fixed; inset:0; background:rgba(40,30,40,.45); display:flex; align-items:center; justify-content:center; z-index:20; padding:20px}
+  .modal{background:#fff; border-radius:22px; padding:24px; width:min(560px,100%); max-height:90vh; overflow:auto}
+  .modal input{font:inherit; font-size:18px; padding:11px 14px; border-radius:12px; border:2px solid var(--line); width:100%; margin-bottom:8px}
+  .err{color:var(--ng); font-weight:700; min-height:1.4em}
+
+  .code{font-size:56px; font-weight:800; letter-spacing:.2em; color:var(--accent); line-height:1.1}
+  .codein{font:inherit; font-size:32px; font-weight:800; letter-spacing:.2em; text-transform:uppercase; text-align:center;
+    width:220px; padding:10px; border-radius:14px; border:3px solid var(--line)}
+  .nickin{font:inherit; font-size:22px; padding:12px 16px; border-radius:14px; border:3px solid var(--line); width:min(360px,100%); text-align:center}
+  .codein:focus,.nickin:focus{outline:none; border-color:var(--accent)}
+  .plist{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:10px}
+  .pl{background:#fff; border:2px solid var(--line); border-radius:999px; padding:10px 18px; font-weight:800; font-size:18px}
+  .pl.me{border-color:var(--accent2); color:var(--accent2)}
+  .pl.done{border-color:var(--ok); background:#e3f8ed; color:#0e7a47}
+  .pl.gone{opacity:.45; text-decoration:line-through}
+  .wait{font-size:24px; font-weight:800; text-align:center; padding:26px 10px; line-height:1.5}
+  .dots::after{content:""; animation:dots 1.4s steps(4) infinite}
+  @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+  #conn{font-size:13px; font-weight:700; color:var(--sub)}
+  #conn.off{color:var(--ng)}
+  .timer{display:inline-block; font-size:26px; font-weight:800; padding:6px 20px; border-radius:999px; background:#eef0ff; color:var(--accent2)}
+  .timer.low{background:#ffe6e8; color:var(--ng); animation:pop .5s ease infinite alternate}
+  #qr{display:inline-block; padding:12px; background:#fff; border-radius:16px; border:2px solid var(--line); margin:10px 0}
+  #qr img,#qr canvas{display:block; width:200px; height:200px}
+  .invite{display:flex; flex-direction:column; align-items:center}
+  .linkbox{font-size:13px; color:var(--sub); word-break:break-all; margin-top:6px; -webkit-user-select:text; user-select:text}
+  a.btn{text-decoration:none; display:inline-block}
+  .note{background:#fff6d6; border:2px solid #f7d56b; border-radius:14px; padding:12px 16px; color:#6b5300; font-size:15px; line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <h1>みんなで<span>ティア表</span> <span style="font-size:14px;color:var(--sub)">オンライン</span></h1>
+  <div id="turnInfo"></div>
+  <span id="conn"></span>
+  <button id="leaveBtn" class="btn small" data-act="leave" style="display:none">部屋を出る</button>
+</header>
+<main id="app"></main>
+<div id="modalRoot"></div>
+
+<script>
+const GENRES = [
+ {n:"動物", i:["犬","猫","ウサギ","パンダ","ライオン","ペンギン","キリン","ゾウ","ハムスター","カピバラ","コアラ","イルカ","サメ","ワニ","フクロウ","カラス","ハリネズミ","ナマケモノ","カメ","ゴリラ","ヘビ","クマ","チーター","アザラシ"],
+  c:["かわいい順","強そうな順","ペットにしたい順","頭がよさそうな順","毎日が楽しそうな順","生まれ変わるならなりたい順","戦ったら勝てなさそうな順"]},
+ {n:"食べ物", i:["カレー","ラーメン","寿司","焼肉","ハンバーグ","オムライス","ピザ","餃子","うどん","そば","唐揚げ","天ぷら","牛丼","パスタ","お好み焼き","たこ焼き","すき焼き","おにぎり","チャーハン","焼き魚","麻婆豆腐","カツ丼","グラタン","しゃぶしゃぶ"],
+  c:["好きな順","最後の晩餐に食べたい順","毎日でも食べられる順","デートで食べたい順","作るのが難しそうな順","外国の人にすすめたい順","給食で出たらうれしい順"]},
+ {n:"スイーツ", i:["ショートケーキ","プリン","ドーナツ","アイスクリーム","シュークリーム","チーズケーキ","マカロン","パフェ","たい焼き","大福","わらび餅","クレープ","ティラミス","ワッフル","どら焼き","チョコレート","パンケーキ","バームクーヘン","タピオカ","かき氷","モンブラン","カステラ"],
+  c:["好きな順","カロリーが高そうな順","おしゃれな順","手みやげにしたい順","夏に食べたい順","誕生日に食べたい順"]},
+ {n:"お菓子", i:["ポテトチップス","チョコ菓子","グミ","せんべい","クッキー","ポップコーン","ガム","あめ","ラムネ","プレッツェル","マシュマロ","かりんとう","ビスケット","わたあめ","ドライフルーツ","スナック菓子","ようかん","チーズおやつ"],
+  c:["好きな順","食べ始めたら止まらない順","遠足に持っていきたい順","みんなで分けやすい順","手がよごれる順","ゲームしながら食べたい順"]},
+ {n:"飲み物", i:["水","緑茶","コーヒー","紅茶","コーラ","オレンジジュース","牛乳","麦茶","スポーツドリンク","ココア","炭酸水","カフェラテ","エナジードリンク","抹茶ラテ","ミルクティー","りんごジュース","ジンジャーエール","飲むヨーグルト","コーンスープ"],
+  c:["好きな順","朝に飲みたい順","体によさそうな順","自販機でよく買う順","大人っぽい順","お風呂上がりに飲みたい順"]},
+ {n:"果物", i:["いちご","りんご","バナナ","みかん","ぶどう","もも","メロン","スイカ","パイナップル","マンゴー","キウイ","さくらんぼ","なし","かき","レモン","ブルーベリー","ドラゴンフルーツ","ライチ","グレープフルーツ"],
+  c:["好きな順","高級そうな順","食べるのがめんどくさい順","見た目がかわいい順","夏っぽい順","ジュースにしたい順"]},
+ {n:"野菜", i:["トマト","にんじん","ピーマン","キャベツ","じゃがいも","玉ねぎ","なす","ブロッコリー","きゅうり","かぼちゃ","ほうれん草","だいこん","ネギ","レタス","とうもろこし","ゴーヤ","セロリ","パクチー","しいたけ","オクラ","さつまいも"],
+  c:["好きな順","子どもが苦手そうな順","カレーに入れたい順","栄養がありそうな順","キャラにしたら人気が出そうな順","生で食べたい順"]},
+ {n:"朝ごはん", i:["白ごはん","食パン","シリアル","おにぎり","納豆ごはん","卵かけごはん","ヨーグルト","バナナ","味噌汁","目玉焼き","ウインナー","フレンチトースト","ホットケーキ","サンドイッチ","おかゆ","焼き鮭","スムージー"],
+  c:["好きな順","朝から元気が出る順","作るのが楽な順","ホテルの朝食バイキングで取りたい順","遅刻しそうな朝に選ぶ順"]},
+ {n:"乗り物", i:["自転車","電車","新幹線","飛行機","バス","タクシー","船","バイク","スポーツカー","ヘリコプター","ロケット","気球","キックボード","ロープウェイ","観覧車","馬","潜水艦","キャンピングカー","リニアモーターカー"],
+  c:["乗ってみたい順","速そうな順","酔いそうな順","かっこいい順","通学に使いたい順","旅行で使いたい順","値段が高そうな順"]},
+ {n:"職業", i:["先生","医者","警察官","消防士","パティシエ","YouTuber","プロゲーマー","宇宙飛行士","パイロット","弁護士","声優","漫画家","プログラマー","保育士","美容師","料理人","スポーツ選手","社長","農家","科学者","アイドル","獣医","カメラマン","大工"],
+  c:["なりたい順","大変そうな順","モテそうな順","かっこいい順","自分に向いてそうな順","給料が高そうな順","子どもに人気な順"]},
+ {n:"休日の過ごし方", i:["一日中寝る","ゲーム","カラオケ","ショッピング","映画館","遊園地","温泉","キャンプ","カフェめぐり","読書","動画を見る","スポーツ","旅行","料理","大そうじ","友達と遊ぶ","ドライブ","美術館","ボウリング","釣り","勉強"],
+  c:["やりたい順","お金がかかる順","疲れが取れる順","一人でも楽しい順","雨の日にやりたい順","充実感がある順"]},
+ {n:"季節のイベント", i:["お正月","バレンタイン","ひな祭り","お花見","ゴールデンウィーク","こどもの日","七夕","夏祭り","花火大会","お盆","ハロウィン","クリスマス","大みそか","運動会","文化祭","節分","誕生日","修学旅行","夏休み"],
+  c:["好きな順","ワクワクする順","お金を使う順","思い出が多い順","なくなったら困る順","準備が大変な順"]},
+ {n:"スポーツ", i:["サッカー","野球","バスケ","バレー","テニス","卓球","水泳","陸上","柔道","剣道","ゴルフ","スキー","スノボ","バドミントン","ラグビー","相撲","スケボー","ボルダリング","eスポーツ","フィギュアスケート","ボクシング"],
+  c:["やってみたい順","見ていて楽しい順","きつそうな順","モテそうな順","ケガしそうな順","自分が得意な順","道具にお金がかかる順"]},
+ {n:"教科", i:["国語","算数・数学","理科","社会","英語","体育","音楽","図工・美術","家庭科","道徳","プログラミング","書道","歴史","地理","化学","物理","保健"],
+  c:["好きな順","大人になって役立つ順","テストが難しい順","眠くなる順","得意な順","授業が楽しい順"]},
+ {n:"家電・持ち物", i:["スマホ","テレビ","冷蔵庫","電子レンジ","エアコン","洗濯機","掃除機","ドライヤー","ゲーム機","パソコン","イヤホン","炊飯器","扇風機","こたつ","電気ケトル","ロボット掃除機","腕時計","カメラ","タブレット"],
+  c:["ないと困る順","無人島に持っていきたい順","値段が高そうな順","毎日使う順","壊れたらショックな順","昔の人がおどろきそうな順"]},
+ {n:"文房具", i:["えんぴつ","シャーペン","消しゴム","ボールペン","定規","ハサミ","のり","ホッチキス","付せん","ノート","コンパス","蛍光ペン","修正テープ","クリップ","セロハンテープ","筆箱","分度器","マジックペン"],
+  c:["よく使う順","なくすと困る順","地味な順","こだわりがある順","武器になりそうな順","人に借りがちな順"]},
+ {n:"天気・自然", i:["晴れ","雨","雪","くもり","雷","台風","虹","霧","夕焼け","星空","オーロラ","満月","ひょう","猛暑日","そよ風","梅雨","流れ星","紅葉"],
+  c:["好きな順","テンションが上がる順","学校が休みになってほしい順","写真に撮りたい順","怖い順"]},
+ {n:"色", i:["赤","青","黄色","緑","紫","ピンク","オレンジ","黒","白","茶色","水色","金色","銀色","グレー","エメラルドグリーン","ネイビー","ベージュ"],
+  c:["好きな順","自分に似合う順","強そうな順","落ち着く順","車の色にしたい順","部屋の色にしたい順"]},
+ {n:"超能力", i:["瞬間移動","透明人間","空を飛ぶ","時間を止める","心を読む","未来予知","不老不死","怪力","動物と話せる","どんな言語も話せる","タイムトラベル","分身","天気をあやつる","物を浮かせる","ケガを治す","一瞬で眠れる","絶対に忘れない記憶力"],
+  c:["ほしい順","悪用されそうな順","日常で便利な順","地味な順","モテそうな順","テストで役立つ順"]},
+ {n:"遊び", i:["鬼ごっこ","かくれんぼ","だるまさんが転んだ","ドッジボール","トランプ","UNO","人生ゲーム","オセロ","将棋","けん玉","なわとび","しりとり","じゃんけん","あやとり","缶けり","ケイドロ","人狼","ジェンガ"],
+  c:["好きな順","盛り上がる順","大人でも楽しい順","ケンカになりやすい順","頭を使う順","強い自信がある順"]},
+ {n:"場所", i:["海","山","川","図書館","コンビニ","遊園地","水族館","動物園","神社","ショッピングモール","公園","学校","温泉街","空港","駅","カラオケ店","映画館","ゲームセンター","美術館","砂漠","無人島"],
+  c:["行きたい順","落ち着く順","デートしたい順","一日いても飽きない順","住みたい順","夜に行くと怖そうな順"]},
+ {n:"家事・用事", i:["皿洗い","洗濯","掃除機がけ","料理","ゴミ出し","買い物","風呂そうじ","トイレそうじ","布団干し","アイロンがけ","窓ふき","草むしり","洗濯物たたみ","宿題","早起き","部屋の片付け"],
+  c:["やりたくない順","時間がかかる順","意外と楽しい順","後回しにしがちな順","得意な順"]},
+ {n:"ゲームジャンル", i:["RPG","アクション","シューティング","パズル","格闘ゲーム","レースゲーム","スポーツゲーム","音ゲー","ホラーゲーム","シミュレーション","カードゲーム","パーティーゲーム","サンドボックス","育成ゲーム","恋愛ゲーム","脱出ゲーム","バトロワ","ストラテジー"],
+  c:["好きな順","上手い順","時間が溶ける順","友達とやると楽しい順","イライラする順","初心者にすすめたい順"]},
+ {n:"性格", i:["優しい","面白い","頭がいい","真面目","マイペース","リーダー気質","天然","クール","おしゃべり","努力家","さびしがり","負けず嫌い","のんびり","几帳面","ポジティブ","心配性","聞き上手"],
+  c:["友達にしたい順","自分に当てはまる順","先生になってほしい順","モテそうな順","一緒に旅行したい順","チームにいてほしい順"]},
+ {n:"苦手なもの", i:["お化け","ゴキブリ","雷","高いところ","暗やみ","クモ","注射","歯医者","先生に怒られる","テスト返却","地震","ピエロ","ジェットコースター","深海","犬にほえられる","寝坊","満員電車","発表"],
+  c:["怖い順","平気な順","大人になっても苦手そうな順","夢に出てきそうな順"]},
+ {n:"都道府県", i:["北海道","東京","京都","大阪","沖縄","福岡","長野","広島","宮城","愛知","神奈川","奈良","鹿児島","石川","青森","埼玉","香川","静岡","千葉"],
+  c:["行きたい順","住みたい順","ご飯がおいしそうな順","冬に寒そうな順","修学旅行で行きたい順"]},
+ {n:"海外の国", i:["アメリカ","イギリス","フランス","イタリア","韓国","中国","台湾","タイ","オーストラリア","カナダ","ブラジル","エジプト","インド","スペイン","ドイツ","メキシコ","ギリシャ","ニュージーランド"],
+  c:["行きたい順","住みたい順","ご飯がおいしそうな順","遠そうな順","言葉が難しそうな順"]},
+ {n:"もらってうれしい物", i:["現金","お菓子","手紙","花束","ぬいぐるみ","ゲームソフト","服","本","図書カード","アクセサリー","マグカップ","手作りのもの","旅行券","高級肉","スニーカー","ハンドクリーム","電子マネー"],
+  c:["うれしい順","誕生日にほしい順","先生に贈るなら順","もらって困りそうな順","値段が高そうな順"]},
+];
+const UNIVERSAL = ["自分に似ている順","名前の響きがいい順","100年後も残っていそうな順","SNSでバズりそうな順","家族が好きそうな順","強そうな順"];
+
+
+
+const TIERS=[{k:"S",c:"var(--S)"},{k:"A",c:"var(--A)"},{k:"B",c:"var(--B)"},{k:"C",c:"var(--C)"},{k:"D",c:"var(--D)"}];
+const app=document.getElementById("app"), modalRoot=document.getElementById("modalRoot");
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+
+/* ---------- 通信（PeerJS：親のiPadが中継役） ---------- */
+const UID=lsGet("tierUid")||(()=>{const u=Math.random().toString(36).slice(2,10);lsSet("tierUid",u);return u})();
+const PREFIX="minna-tierhyo-v1-";
+function mergeP(o,patch){const n={...o};for(const k in patch){if(patch[k]===null)delete n[k];else n[k]=patch[k]}return n}
+function makeNamed(peer,isHub,hubConn){
+  const myId=peer.id, L=[], E=[], C=[]; let snap=Object.freeze([]), mine={}, ok=true, dead=false;
+  const pres=new Map(), conns=new Map(); let readyRes=null; const ready=new Promise(r=>readyRes=r);
+  function setSnap(list){
+    snap=Object.freeze(list.map(x=>Object.freeze({peer:x.peer,by:x.by,sameTab:x.peer===myId,isMe:x.peer===myId,kind:"viewer",guest:false,updatedAt:Date.now(),presence:x.peer===myId?mine:(x.presence||{})})));
+    L.forEach(f=>{try{f({peers:snap})}catch(e){console.error(e)}});
+  }
+  function bcast(){
+    const list=[...pres.entries()].map(([id,v])=>({peer:id,by:v.by,presence:v.presence}));
+    for(const c of conns.values()) if(c.open) try{c.send({t:"peers",list})}catch(e){}
+    setSnap(list);
+  }
+  function die(){ if(dead)return; dead=true; ok=false; C.forEach(f=>f(false)); E.forEach(f=>f({code:"revoked",message:"closed"})); }
+  if(isHub){
+    pres.set(myId,{by:UID,presence:{}});
+    peer.on("connection",c=>{
+      const drop=()=>{conns.delete(c.peer);if(pres.delete(c.peer))bcast()};
+      c.on("open",()=>conns.set(c.peer,c));
+      c.on("data",d=>{
+        if(!d||typeof d!=="object")return;
+        if(d.t==="hello"){pres.set(c.peer,{by:String(d.by||c.peer).slice(0,24),presence:{}});conns.set(c.peer,c);bcast()}
+        else if(d.t==="p"&&pres.has(c.peer)&&d.patch&&typeof d.patch==="object"){const v=pres.get(c.peer);v.presence=mergeP(v.presence,d.patch);bcast()}
+      });
+      c.on("close",drop); c.on("error",drop);
+    });
+    peer.on("disconnected",()=>{ if(!dead) setTimeout(()=>{try{peer.reconnect()}catch(e){}},1000) });
+  }else{
+    hubConn.on("data",d=>{ if(d&&d.t==="peers"&&Array.isArray(d.list)){ setSnap(d.list); if(readyRes){readyRes();readyRes=null} } });
+    hubConn.on("close",die); hubConn.on("error",die);
+  }
+  return {
+    presence:async patch=>{ mine=mergeP(mine,patch);
+      if(isHub){pres.get(myId).presence=mine;bcast()}
+      else{ if(hubConn.open) hubConn.send({t:"p",patch}); setSnap(snap.map(p=>({peer:p.peer,by:p.by,presence:p.presence}))) } },
+    peers:()=>snap,
+    onPeers:(f,e)=>{L.push(f);if(e)E.push(e);setTimeout(()=>f({peers:snap}),0);return()=>{}},
+    onConnection:f=>{C.push(f);setTimeout(()=>f(ok),0);return()=>{}},
+    connected:()=>ok,
+    leave:async()=>{dead=true;try{peer.destroy()}catch(e){}},
+    _ready:ready,
+  };
+}
+const ROOM_IMPL={
+  join:(name,create)=>new Promise((res,rej)=>{
+    const id=PREFIX+name; let done=false;
+    const fail=code=>{ if(done)return; done=true; try{p.destroy()}catch(e){} rej({code}); };
+    const p=create?new Peer(id):new Peer();
+    const to=setTimeout(()=>fail("timeout"),12000);
+    p.on("error",e=>fail(e&&e.type==="unavailable-id"?"taken":e&&e.type==="peer-unavailable"?"notfound":(e&&e.type)||"error"));
+    p.on("open",()=>{
+      if(create){clearTimeout(to);done=true;res(makeNamed(p,true));return}
+      const c=p.connect(id,{reliable:true});
+      c.on("open",()=>{if(done)return;c.send({t:"hello",by:UID});const n=makeNamed(p,false,c);n._ready.then(()=>{clearTimeout(to);if(done)return;done=true;res(n)})});
+    });
+  })
+};
+
+/* ---------- 接続状態 ---------- */
+let ROOM=(typeof Peer==="function")?ROOM_IMPL:null;
+let R=null, code="", myP={}, nick=lsGet("tierNick")||"", errMsg="";
+let G=null, lastG=null;           // G: 親のときの自分の状態 / lastG: 最後に見た親の状態
+let work=[null,null,null,null,null], workSig="";
+let used=new Set(), lastOpenRendered=0, joining=false;
+
+
+
+function setP(patch){
+  for(const k in patch){ if(patch[k]===null) delete myP[k]; else myP[k]=patch[k]; }
+  if(R) R.presence(patch).catch(e=>{ errMsg="通信エラー："+(e&&e.code||""); render(); });
+}
+
+/* ---------- 参加者 ---------- */
+function entries(){
+  if(!R) return [];
+  const m=new Map();
+  for(const p of R.peers()){
+    if(p.kind!=="viewer") continue;
+    const P=p.sameTab?myP:p.presence;
+    if(!P||typeof P.nick!=="string") continue;
+    const key=p.by||p.peer;
+    const e={key,me:p.sameTab,nick:P.nick.slice(0,10),P,at:p.updatedAt};
+    const old=m.get(key);
+    if(!old||e.me||(!old.me&&e.at>old.at)) m.set(key,e);
+  }
+  return [...m.values()];
+}
+function entry(k){return entries().find(e=>e.key===k)}
+function myKey(){const e=entries().find(e=>e.me);return e?e.key:null}
+function hostEntry(){
+  const es=entries().filter(e=>typeof e.P.j==="number");
+  es.sort((a,b)=>a.P.j-b.P.j||(a.key<b.key?-1:1));
+  return es[0]||null;
+}
+function amHost(){const h=hostEntry();return !!h&&h.me}
+function curG(){
+  if(amHost()) return G;
+  const h=hostEntry(); if(h&&h.P.g&&typeof h.P.g==="object") lastG=h.P.g;
+  return lastG;
+}
+function nameK(k){const e=entry(k);return (e&&e.nick)||"？"}
+function nameI(g,i){const e=entry(g.players[i]);return (e&&e.nick)||g.names[i]||"？"}
+function myIdx(g){return g.players.indexOf(myKey())}
+function tag(g){return g.gid+"-"+g.turn}
+
+/* ---------- お題 ---------- */
+function makeTopic(gen){
+  const pool=GENRES.filter((_,i)=>gen.includes(i)); const P=pool.length?pool:GENRES;
+  let g,c,n=0;
+  do{ g=pick(P); c=Math.random()<0.15?pick(UNIVERSAL):pick(g.c); n++; }while(used.has(g.n+c)&&n<30);
+  used.add(g.n+c);
+  return {genre:g.n,crit:c,items:shuffle(g.i).slice(0,5)};
+}
+function topicNow(g){
+  const hp=entry(g.players[g.hostP]);
+  if(hp&&hp.P.tp&&hp.P.tp.t===tag(g)) return hp.P.tp;
+  return g.topic;
+}
+
+/* ---------- 親の処理 ---------- */
+function newG(){return {v:1,gid:Math.random().toString(36).slice(2,7),phase:"lobby",rounds:1,limit:60,gen:GENRES.map((_,i)=>i),
+  players:[],names:[],scores:[],last:[],turn:0,total:0,hostP:-1,topic:null,ans:null,res:null,revealed:0}}
+function publishG(){G.v++; setP({g:G});}
+function hostTick(){
+  if(!amHost()) return;
+  let ch=false;
+  if(!G){ G=lastG?JSON.parse(JSON.stringify(lastG)):newG(); ch=true; }
+  G.players.forEach((k,i)=>{const e=entry(k);if(e&&G.names[i]!==e.nick){G.names[i]=e.nick;ch=true}});
+  const t=tag(G), hp=entry(G.players[G.hostP]);
+  if(G.phase==="arrange"&&hp&&hp.P.a&&hp.P.a.t===t){
+    if(hp.P.tp&&hp.P.tp.t===t) G.topic={genre:hp.P.tp.genre,crit:hp.P.tp.crit,items:hp.P.tp.items};
+    G.ans=hp.P.a.o; G.phase="guess"; ch=true;
+  }
+  if(G.phase==="guess"){
+    const need=G.players.map((k,i)=>i).filter(i=>i!==G.hostP&&entry(G.players[i]));
+    if(need.length&&need.every(i=>{const q=entry(G.players[i]).P.q;return q&&q.t===t})){finalize();ch=true}
+  }
+  if(G.phase==="reveal"&&hp&&hp.P.rv&&hp.P.rv.t===t&&hp.P.rv.n>G.revealed){G.revealed=Math.min(5,hp.P.rv.n);ch=true}
+  if(ch) publishG();
+}
+function hits(o,ans){let h=0;for(let i=0;i<5;i++)if(o[i]===ans[i])h++;return h}
+function finalize(){
+  const t=tag(G), gs=G.players.map(()=>null), hs=G.players.map(()=>null); G.last=G.players.map(()=>0); let hp=0;
+  G.players.forEach((k,i)=>{ if(i===G.hostP)return; const e=entry(k); if(e&&e.P.q&&e.P.q.t===t) gs[i]=e.P.q.o; });
+  gs.forEach((o,i)=>{ if(!o)return; const h=hits(o,G.ans); hs[i]=h; const pts=h+(h===5?2:0); G.scores[i]+=pts; G.last[i]=pts; if(h>=3)hp++; });
+  G.scores[G.hostP]+=hp; G.last[G.hostP]=hp;
+  G.res={gs,hs,hp}; G.phase="reveal"; G.revealed=0;
+}
+function beginTurn(){
+  G.hostP=G.turn%G.players.length; G.topic=makeTopic(G.gen);
+  G.ans=null; G.res=null; G.revealed=0; G.last=G.players.map(()=>0); G.phase="arrange";
+}
+function nextTurn(){ G.turn++; if(G.turn>=G.total) G.phase="final"; else beginTurn(); publishG(); }
+
+/* ---------- 画面 ---------- */
+function render(){
+  if(document.getElementById("cCrit")) return; // 自作お題入力中は描き直さない
+  const lb=document.getElementById("leaveBtn"); lb.style.display=R?"inline-block":"none";
+  if(!R){ document.getElementById("turnInfo").textContent=""; return renderStart(); }
+  const g=curG();
+  document.getElementById("turnInfo").textContent=`部屋 ${code.toUpperCase()}`+(g&&g.phase!=="lobby"&&g.phase!=="final"?`　ラウンド ${g.turn+1}/${g.total}`:"");
+  if(!g){ app.innerHTML=`<div class="card wait">部屋につないでいます<span class="dots"></span></div>`; return; }
+  const sig=g.phase+tag(g)+(g.phase==="arrange"?JSON.stringify(topicNow(g)):"");
+  if(sig!==workSig){workSig=sig; work=[null,null,null,null,null]; lastOpenRendered=0;}
+  ({lobby:renderLobby,arrange:renderArrange,guess:renderGuess,reveal:renderReveal,final:renderFinal}[g.phase]||renderLobby)(g);
+}
+
+function renderStart(){
+  if(ROOM===null){
+    app.innerHTML=`<div class="card"><h2>通信の準備ができませんでした</h2>
+      <p class="hint">インターネットにつながっているか確認して、ページを読み込み直してください。</p></div>`; return;
+  }
+  const inv=(location.hash||"").replace("#","").toLowerCase();
+  if(/^[a-z0-9]{4}$/.test(inv)){
+    app.innerHTML=`<div class="card center">
+      <div class="hint">招待されている部屋</div><div class="code">${esc(inv.toUpperCase())}</div>
+      <h2 style="margin-top:14px">あなたの名前</h2>
+      <input class="nickin" id="nick" maxlength="10" placeholder="ニックネーム" value="${esc(nick)}">
+      <input type="hidden" id="codein" value="${esc(inv)}">
+      <div class="row-btns"><button class="btn primary big" data-act="enter" ${joining?"disabled":""}>${joining?"入っています…":"この部屋に入る"}</button></div>
+      <div class="err">${esc(errMsg)}</div>
+      <div class="row-btns"><button class="btn small" data-act="clearInvite">自分で部屋を作る</button></div>
+    </div>`; return;
+  }
+  app.innerHTML=`
+  <div class="card center">
+    <h2>あなたの名前</h2>
+    <input class="nickin" id="nick" maxlength="10" placeholder="ニックネーム" value="${esc(nick)}">
+  </div>
+  <div class="settings-grid">
+    <div class="card center">
+      <h2>部屋を作る</h2>
+      <p class="hint">あなたが「親」になって、ルールを決めてスタートします。</p>
+      <button class="btn primary big" data-act="create" ${joining?"disabled":""}>部屋を作る</button>
+    </div>
+    <div class="card center">
+      <h2>部屋に入る</h2>
+      <p class="hint">親に教えてもらった4文字のコード</p>
+      <input class="codein" id="codein" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off">
+      <div class="row-btns"><button class="btn blue big" data-act="enter" ${joining?"disabled":""}>入る</button></div>
+    </div>
+  </div>
+  <div class="err center">${esc(errMsg)}</div>
+  <div class="note">部屋を作ると招待用のQRコードとリンクが出ます。友達はそれを読み取るだけで参加できます（ログイン不要）。同じWi-Fiにつながっていると一番安定します。</div>`;
+}
+
+function plist(list){
+  return `<div class="plist">${list.map(x=>`<span class="pl ${x.me?"me":""} ${x.gone?"gone":""} ${x.done?"done":""}">${x.host?"🎩 ":""}${esc(x.name)}${x.me?"（あなた）":""}</span>`).join("")}</div>`;
+}
+function playerList(g,filter,doneFn){
+  const hk=hostEntry()&&hostEntry().key;
+  return plist(g.players.map((k,i)=>({i,k})).filter(x=>!filter||filter(x.i)).map(({i,k})=>{const e=entry(k);
+    return {name:nameI(g,i),me:!!(e&&e.me),gone:!e,done:doneFn?doneFn(i):false,host:k===hk}}));
+}
+
+function renderLobby(g){
+  const host=amHost(), es=entries().sort((a,b)=>a.P.j-b.P.j), n=es.length, hk=hostEntry()&&hostEntry().key;
+  const settings=host?`
+    <div class="card">
+      <h2>主役になる回数</h2>
+      <div class="seg">${[1,2,3].map(r=>`<button class="${g.rounds===r?"on":""}" data-act="rounds" data-arg="${r}">1人${r}回</button>`).join("")}</div>
+      <h3>予想の制限時間</h3>
+      <div class="seg">${[0,30,60,90,120].map(l=>`<button class="${(g.limit||0)===l?"on":""}" data-act="limit" data-arg="${l}">${l?l+"秒":"なし"}</button>`).join("")}</div>
+      <div class="hint">全員が予想を出すか、時間切れになったら答え合わせへ進みます。</div>
+      <h3>お題のジャンル（${g.gen.length}/${GENRES.length}）</h3>
+      <div class="chips">
+        <button class="gchip ${g.gen.length===GENRES.length?"on":""}" data-act="gall">${g.gen.length===GENRES.length?"全部はずす":"全部えらぶ"}</button>
+        ${GENRES.map((x,i)=>`<button class="gchip ${g.gen.includes(i)?"on":""}" data-act="genre" data-arg="${i}">${esc(x.n)}</button>`).join("")}
+      </div>
+    </div>
+    <div class="center"><button class="btn primary big" data-act="start" ${n>=2&&g.gen.length?"":"disabled"}>${n>=2?`${n}人でスタート！`:"2人以上そろうと始められます"}</button></div>`
+    :`<div class="card wait">親の ${esc(hk?nameK(hk):"？")} さんがスタートするのを待ってね<span class="dots"></span></div>`;
+  app.innerHTML=`
+  <div class="card center">
+    <div class="hint">部屋コード</div>
+    <div class="code">${esc(code.toUpperCase())}</div>
+    ${host?`<div class="invite"><div id="qr"></div>
+      <div class="row-btns" style="margin-top:4px">
+        <button class="btn small" data-act="copyLink">🔗 リンクをコピー</button>
+        <a class="btn small" style="background:#06c755;color:#fff;box-shadow:0 4px 0 #04963f" href="https://line.me/R/msg/text/?${encodeURIComponent("みんなでティア表やろう！ "+inviteURL())}" target="_blank" rel="noopener">LINEで送る</a>
+      </div><div class="linkbox">${esc(inviteURL())}</div><div class="hint" id="copied"></div></div>`
+      :`<div class="hint">ほかの人もこのコードかQRで入れるよ</div>`}
+    <h3>集まった人（${n}人）</h3>
+    ${plist(es.map(e=>({name:e.nick,me:e.me,host:e.key===hk})))}
+    ${host?`<div class="hint">🎩 があなた（親）。設定を決めてスタートしてね</div>`:""}
+  </div>${settings}`;
+  drawQR();
+}
+function inviteURL(){return location.href.split("#")[0]+"#"+code}
+function drawQR(){
+  const el=document.getElementById("qr"); if(!el) return;
+  if(typeof QRCode!=="function"){el.style.display="none";return}
+  try{ new QRCode(el,{text:inviteURL(),width:400,height:400,correctLevel:QRCode.CorrectLevel.M}) }catch(e){el.style.display="none"}
+}
+
+function topicHTML(t){
+  return `<div class="topic"><span class="genre">${esc(t.genre)}</span>
+    <div class="crit">${esc(t.crit)}</div><small>S がいちばん「${esc(String(t.crit).replace(/順$/,""))}」</small></div>`;
+}
+function boardHTML(order,items){
+  return `<div class="board">${TIERS.map((t,i)=>{const v=order[i];
+    return `<div class="trow"><div class="lab" style="background:${t.c}">${t.k}</div>
+      <div class="slot ${v!=null?"filled":""}" data-act="unslot" data-arg="${i}">
+      ${v!=null?`${esc(items[v])}<span class="x">✕</span>`:`<span class="ph">${i===0?"いちばん上":i===4?"いちばん下":"　"}</span>`}</div></div>`}).join("")}</div>
+    <div class="pool">${items.map((it,idx)=>order.includes(idx)?"":`<button class="item" data-act="slot" data-arg="${idx}">${esc(it)}</button>`).join("")
+      ||`<div class="done">全部並べたよ。よければ決定！</div>`}</div>`;
+}
+function hostTools(g,extra){
+  if(!amHost()) return "";
+  return `<div class="row-btns">${extra||""}<button class="btn small" data-act="skip">この主役をとばす</button></div>`;
+}
+
+function renderArrange(g){
+  const t=topicNow(g);
+  if(myIdx(g)===g.hostP){
+    const full=work.every(v=>v!=null);
+    app.innerHTML=`<div class="card">
+      <div class="who">👑 あなたが主役！こっそり並べてね</div>
+      ${topicHTML(t)}${boardHTML(work,t.items)}
+      <div class="row-btns">
+        <button class="btn small" data-act="reroll">🎲 お題を変える</button>
+        <button class="btn small" data-act="rerollItems">🔄 項目だけ変える</button>
+        <button class="btn small" data-act="custom">✏️ 自分でお題を作る</button>
+      </div>
+      <div class="row-btns"><button class="btn primary big" data-act="answer" ${full?"":"disabled"}>これで決定！</button></div>
+      <div class="hint center">項目をタップすると上から順に入るよ。入れた項目をタップすると戻せる。</div>
+    </div>${hostTools(g)}`;
+  }else{
+    app.innerHTML=`<div class="card">
+      ${topicHTML(t)}
+      <div class="wait">👑 ${esc(nameI(g,g.hostP))} さんが並べています<span class="dots"></span></div>
+      <div class="hint center">主役はお題を変えることがあるよ。どんな順番にするか考えておこう！</div>
+    </div>${hostTools(g)}`;
+  }
+}
+
+function renderGuess(g){
+  const mi=myIdx(g), t=g.topic, tg=tag(g);
+  const doneI=i=>{const e=entry(g.players[i]);return !!(e&&e.P.q&&e.P.q.t===tg)};
+  const status=`<h3 class="center">予想した人</h3>${playerList(g,i=>i!==g.hostP,doneI)}`;
+  const rm=remaining(g);
+  const timer=rm==null?"":`<div class="center" style="margin-bottom:12px"><span class="timer ${rm<=10?"low":""}" id="timer">⏱ 残り ${Math.max(0,Math.ceil(rm))}秒</span></div>`;
+  const close=amHost()&&g.players.some((k,i)=>i!==g.hostP&&doneI(i))?`<button class="btn small" data-act="close">ここで締め切る</button>`:"";
+  if(mi===g.hostP){
+    app.innerHTML=`<div class="card">${timer}${topicHTML(t)}<div class="wait">みんなが予想しています<span class="dots"></span></div>${status}</div>${hostTools(g,close)}`;
+  }else if(mi>=0&&!doneI(mi)){
+    const full=work.every(v=>v!=null);
+    app.innerHTML=`<div class="card">
+      ${timer}<div class="who">🤔 ${esc(nameI(g,g.hostP))} さんはどう並べた？</div>
+      ${topicHTML(t)}${boardHTML(work,t.items)}
+      <div class="row-btns"><button class="btn blue big" data-act="guess" ${full?"":"disabled"}>予想を決定！</button></div>
+    </div><div class="card">${status}</div>${hostTools(g,close)}`;
+  }else{
+    app.innerHTML=`<div class="card">${timer}${topicHTML(t)}
+      <div class="wait">${mi>=0?"予想を出したよ！ほかの人を待ってね":"観戦中（次のゲームから参加できます）"}<span class="dots"></span></div>
+      ${mi>=0?`<div class="row-btns"><button class="btn small" data-act="regues">予想をやり直す</button></div>`:""}
+      ${status}</div>${hostTools(g,close)}`;
+  }
+}
+
+function revealedN(g){
+  let n=g.revealed; const hp=entry(g.players[g.hostP]);
+  if(hp&&hp.P.rv&&hp.P.rv.t===tag(g)) n=Math.max(n,Math.min(5,hp.P.rv.n));
+  return n;
+}
+function renderReveal(g){
+  const t=g.topic, items=t.items, ans=g.ans, res=g.res||{gs:[],hs:[],hp:0}, mi=myIdx(g), n=revealedN(g);
+  const open=i=>i>=5-n;
+  const gk=g.players.map((k,i)=>i).filter(i=>res.gs[i]);
+  const cols=gk.map(i=>`<th>${esc(nameI(g,i))}${i===mi?"（あなた）":""}</th>`).join("");
+  const rows=TIERS.map((tr,r)=>{
+    const o=open(r), fresh=o&&r<5-lastOpenRendered;
+    const a=o?`<div class="cell ans ${fresh?"flip":""}">${esc(items[ans[r]])}</div>`:`<div class="cell ans hidden">？</div>`;
+    const gs=gk.map(i=>{const v=res.gs[i][r];const hit=v===ans[r];
+      return `<td><div class="cell ${o?(hit?"hit":"miss"):""}">${o&&hit?"⭕ ":""}${esc(items[v])}</div></td>`}).join("");
+    return `<tr><td><div class="lab" style="background:${tr.c}">${tr.k}</div></td><td>${a}</td>${gs}</tr>`}).join("");
+  lastOpenRendered=n;
+  const ctrl=(mi===g.hostP||amHost())&&n<5;
+  let bottom="";
+  if(n>=5){
+    bottom=`<div class="summary">${gk.map(i=>{const h=res.hs[i];return `<span class="pill ${h===5?"gold":""}">${esc(nameI(g,i))}：${h}個 ＋${h+(h===5?2:0)}点${h===5?" 🎉":""}</span>`}).join("")}
+      <span class="pill gold">👑 ${esc(nameI(g,g.hostP))}：＋${res.hp||0}点</span></div>
+      <h3 class="center">いまのスコア</h3>${scoreboard(g,true)}
+      ${amHost()?`<div class="row-btns"><button class="btn primary big" data-act="next">${g.turn+1>=g.total?"最終結果へ":"次のラウンドへ"}</button></div>`
+        :`<div class="hint center" style="margin-top:12px">親が次に進めるのを待ってね</div>`}`;
+  }
+  app.innerHTML=`<div class="card">${topicHTML(t)}
+    <div class="rwrap"><table class="rtable"><thead><tr><th></th><th>👑 正解</th>${cols}</tr></thead><tbody>${rows}</tbody></table></div>
+    ${ctrl?`<div class="row-btns"><button class="btn primary big" data-act="open">下から1つめくる</button><button class="btn" data-act="openAll">全部めくる</button></div>`
+      :(n<5?`<div class="hint center">主役の ${esc(nameI(g,g.hostP))} さんがめくるよ</div>`:"")}
+    ${bottom}</div>`;
+}
+
+function scoreboard(g,showGain){
+  const ks=g.players.map((k,i)=>i).sort((a,b)=>(g.scores[b]||0)-(g.scores[a]||0));
+  let rank=0,prev=null; const mi=myIdx(g);
+  return `<div class="sb">${ks.map((i,j)=>{const s=g.scores[i]||0;if(s!==prev){rank=j+1;prev=s}
+    return `<div class="sbrow ${rank===1?"top":""}"><span class="rank">${rank===1?"🥇":rank===2?"🥈":rank===3?"🥉":rank+"位"}</span>${esc(nameI(g,i))}${i===mi?"（あなた）":""}
+      <span class="pts">${s}点${showGain&&g.last[i]?`<span class="gain">＋${g.last[i]}</span>`:""}</span></div>`}).join("")}</div>`;
+}
+function renderFinal(g){
+  const top=Math.max(0,...g.scores);
+  const w=g.players.map((k,i)=>i).filter(i=>(g.scores[i]||0)===top).map(i=>esc(nameI(g,i))).join("・");
+  app.innerHTML=`<div class="card"><h2 class="center">🎊 最終結果</h2>
+    <div class="center" style="font-size:28px;font-weight:800;margin-bottom:14px">🏆 優勝は ${w} さん！</div>
+    ${scoreboard(g,false)}
+    ${amHost()?`<div class="row-btns"><button class="btn primary big" data-act="again">この部屋でもう一回</button></div>`:`<div class="hint center" style="margin-top:12px">親が「もう一回」を押すと次のゲームが始まるよ</div>`}
+  </div>`;
+}
+
+/* ---------- 自作お題 ---------- */
+function showCustom(){
+  modalRoot.innerHTML=`<div class="modal-bg"><div class="modal">
+    <h2>自分でお題を作る</h2>
+    <div class="hint" style="margin:-6px 0 10px">並べ方（例：「修学旅行で楽しみな順」）</div>
+    <input id="cCrit" maxlength="24" placeholder="〇〇な順">
+    <div class="hint" style="margin:6px 0 10px">並べる5つの項目</div>
+    ${[0,1,2,3,4].map(i=>`<input class="cItem" maxlength="14" placeholder="項目${i+1}">`).join("")}
+    <div class="err" id="cErr"></div>
+    <div class="row-btns"><button class="btn" data-act="closeModal">やめる</button><button class="btn primary" data-act="applyCustom">このお題にする</button></div>
+  </div></div>`;
+}
+
+
+/* ---------- 制限時間 ---------- */
+let gStart={tag:"",t:0};
+function remaining(g){
+  if(!g||g.phase!=="guess"||!g.limit) return null;
+  if(gStart.tag!==tag(g)) gStart={tag:tag(g),t:Date.now()};
+  return g.limit-(Date.now()-gStart.t)/1000;
+}
+setInterval(()=>{
+  if(!R) return; const g=curG(); const rm=remaining(g); if(rm==null) return;
+  const el=document.getElementById("timer");
+  if(el){el.textContent="⏱ 残り "+Math.max(0,Math.ceil(rm))+"秒"; el.className="timer"+(rm<=10?" low":"");}
+  if(rm<=0){
+    const mi=myIdx(g);
+    if(mi>=0&&mi!==g.hostP&&!(myP.q&&myP.q.t===tag(g))&&work.every(v=>v!=null)){ setP({q:{t:tag(g),o:work.slice()}}); render(); }
+    if(amHost()&&G&&G.phase==="guess"&&rm<=-2){ finalize(); publishG(); render(); }
+  }
+},250);
+
+/* ---------- 参加 ---------- */
+function newCode(){const ch="abcdefghjkmnpqrstuvwxyz23456789";let c="";for(let i=0;i<4;i++)c+=ch[Math.floor(Math.random()*ch.length)];return c}
+async function joinRoom(c,create){ c=String(c);
+  if(!ROOM) return;
+  nick=(document.getElementById("nick")||{}).value?.trim()||nick;
+  if(!nick){errMsg="名前を入れてね";render();return}
+  lsSet("tierNick",nick); errMsg=""; joining=true; render();
+  try{
+    let tries=0;
+    for(;;){ try{ R=await ROOM.join(c,create); break; }catch(e){
+      if(create&&e&&e.code==="taken"&&++tries<4){ c=newCode(); continue; } throw e; } }
+    code=c; myP={}; G=null; lastG=null; lastOpenRendered=0;
+    setP({nick, j:create?0:Date.now()});
+    R.onPeers(()=>{hostTick();render()},e=>{errMsg="親との接続が切れました（親が部屋を閉じた可能性があります）";R=null;joining=false;render()});
+    R.onConnection(ok=>{const el=document.getElementById("conn");el.textContent=ok?"● 接続中":"● 再接続中…";el.className=ok?"":"off"});
+    if(create) try{history.replaceState(null,"","#"+c)}catch(e){}
+  }catch(e){ const m={notfound:"その部屋が見つかりません。コードを確かめるか、親が部屋を開いたままか確認してね",timeout:"時間内につながりませんでした。もう一度試してね"};
+    errMsg=m[e&&e.code]||"部屋に入れませんでした（"+(e&&e.code||"error")+"）"; R=null; }
+  joining=false; render();
+}
+async function leaveRoom(){
+  const r=R; R=null; G=null; lastG=null; myP={}; code="";
+  try{history.replaceState(null,"",location.href.split("#")[0])}catch(e){}
+  document.getElementById("conn").textContent="";
+  try{ r&&await r.leave() }catch(e){}
+  render();
+}
+
+/* ---------- 操作 ---------- */
+function needHost(){ if(!amHost()) return false; if(!G) hostTick(); return !!G; }
+const ACT={
+  create:()=>joinRoom(newCode(),true),
+  clearInvite:()=>{try{history.replaceState(null,"",location.href.split("#")[0])}catch(e){}errMsg="";render()},
+  copyLink:()=>{const u=inviteURL(),el=document.getElementById("copied");
+    const ok=()=>{if(el)el.textContent="コピーしました！"}, ng=()=>{if(el)el.textContent="上のリンクを長押ししてコピーしてね"};
+    try{navigator.clipboard.writeText(u).then(ok,ng)}catch(e){ng()}},
+  enter:()=>{const c=(document.getElementById("codein").value||"").trim().toLowerCase();
+    if(!/^[a-z0-9]{4}$/.test(c)){errMsg="4文字のコードを入れてね";nick=document.getElementById("nick").value.trim();render();return} joinRoom(c,false)},
+  leave:leaveRoom,
+  rounds:a=>{if(!needHost())return;G.rounds=+a;publishG()},
+  limit:a=>{if(!needHost())return;G.limit=+a;publishG()},
+  genre:a=>{if(!needHost())return;a=+a;G.gen=G.gen.includes(a)?G.gen.filter(x=>x!==a):[...G.gen,a];publishG()},
+  gall:()=>{if(!needHost())return;G.gen=G.gen.length===GENRES.length?[]:GENRES.map((_,i)=>i);publishG()},
+  start:()=>{if(!needHost())return;
+    const es=entries().sort((a,b)=>a.P.j-b.P.j);
+    G.gid=Math.random().toString(36).slice(2,7); G.players=es.map(e=>e.key); G.names=es.map(e=>e.nick);
+    G.scores=es.map(()=>0); G.turn=0; G.total=G.players.length*G.rounds; used=new Set();
+    beginTurn(); publishG()},
+  slot:a=>{const i=work.indexOf(null);if(i<0)return;work[i]=+a;render()},
+  unslot:a=>{if(work[+a]==null)return;work[+a]=null;render()},
+  reroll:()=>{const g=curG();setP({tp:{t:tag(g),...makeTopic(g.gen)}})},
+  rerollItems:()=>{const g=curG(),t=topicNow(g),gr=GENRES.find(x=>x.n===t.genre);
+    const tp=gr?{genre:t.genre,crit:t.crit,items:shuffle(gr.i).slice(0,5)}:makeTopic(g.gen); setP({tp:{t:tag(g),...tp}})},
+  custom:showCustom,
+  closeModal:()=>{modalRoot.innerHTML="";render()},
+  applyCustom:()=>{
+    const crit=document.getElementById("cCrit").value.trim(), items=[...document.querySelectorAll(".cItem")].map(e=>e.value.trim()), er=document.getElementById("cErr");
+    if(!crit){er.textContent="並べ方を入れてね";return}
+    if(items.some(x=>!x)){er.textContent="項目を5つ全部入れてね";return}
+    if(new Set(items).size<5){er.textContent="同じ項目があるよ";return}
+    modalRoot.innerHTML=""; setP({tp:{t:tag(curG()),genre:"オリジナル",crit,items:shuffle(items)}}); render()},
+  answer:()=>{const g=curG();if(work.some(v=>v==null))return;
+    const t=topicNow(g); setP({tp:{t:tag(g),genre:t.genre,crit:t.crit,items:t.items},a:{t:tag(g),o:work.slice()}})},
+  guess:()=>{const g=curG();if(work.some(v=>v==null))return;setP({q:{t:tag(g),o:work.slice()}})},
+  regues:()=>{setP({q:null})},
+  close:()=>{if(!needHost()||G.phase!=="guess")return;finalize();publishG()},
+  skip:()=>{if(!needHost())return;nextTurn()},
+  open:()=>{const g=curG();const cur=revealedN(g);
+    if(amHost()&&G){G.revealed=Math.min(5,cur+1);publishG()} else setP({rv:{t:tag(g),n:Math.min(5,cur+1)}})},
+  openAll:()=>{const g=curG(); if(amHost()&&G){G.revealed=5;publishG()} else setP({rv:{t:tag(g),n:5}})},
+  next:()=>{if(!needHost())return;nextTurn()},
+  again:()=>{if(!needHost())return;const keep={rounds:G.rounds,gen:G.gen};G=Object.assign(newG(),keep,{v:G.v});publishG()},
+};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f){f(b.dataset.arg,b);if(R){hostTick();render()}}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="codein")ACT.enter()});
+window.addEventListener("hashchange",()=>{if(!R)render()});
+render();
+</script>
+</body>
+</html>
